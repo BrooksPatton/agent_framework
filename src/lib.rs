@@ -1,11 +1,9 @@
 mod session;
 mod message;
 
-use std::io::{Write, stdin, stdout};
-
+use std::{env, fmt::Display, io::{Write, stdin, stdout}};
 use async_openai::{Client, config::OpenAIConfig};
 use eyre::{Context, Result};
-
 use crate::session::Session;
 
 pub struct AiAgent {
@@ -35,14 +33,15 @@ impl AiAgent {
             let prompt = match get_user_prompt() {
                 Ok(content) => content,
                 Err(error) => {
-                    eprintln!("Error getting user prompt: {error}");
+                    logger(format!("Error getting user prompt: {error}"), LogLevel::Error);
+
                     continue;
                 }
             };
 
             self.session.add_user_prompt(prompt);
             if let Err(error) = self.session.send(&self.client).await {
-                eprintln!("Error sending message to llm: {error:?}");
+                logger(format!("Error sending message to llm: {error:?}"), LogLevel::Error);
 
                 continue;
             }
@@ -58,4 +57,41 @@ fn get_user_prompt() -> Result<String> {
     stdin().read_line(&mut prompt).context("getting user prompt")?;
 
     Ok(prompt)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum LogLevel {
+    None,
+    Info,
+    Error,
+}
+
+impl From<String> for LogLevel {
+    fn from(value: String) -> Self {
+        match value.to_lowercase().as_str() {
+            "info" => Self::Info,
+            "error" => Self::Error,
+            _ => Self::None
+        }
+    }
+}
+
+impl Display for LogLevel {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let level = match self {
+            Self::Info => "INFO",
+            Self::Error => "ERROR",
+            Self::None => "",
+        };
+
+        write!(f, "{level}")
+    }
+}
+
+fn logger(message: impl Display, log_level: LogLevel) {
+    let environment_log_level: LogLevel = env::var("LOG_LEVEL").unwrap_or_default().into();
+
+    if matches!(environment_log_level, LogLevel::Error) || environment_log_level == log_level {
+        println!("{log_level}::{message}");
+    } 
 }
