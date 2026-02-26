@@ -2,6 +2,7 @@ use async_openai::{Client, config::OpenAIConfig};
 use eyre::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use tokio::sync::mpsc::UnboundedSender;
 use crate::{LogLevel, logger, message::Message};
 
 #[derive(Debug, Default, Serialize)]
@@ -32,7 +33,7 @@ impl Session {
         logger(format!("{message}"), LogLevel::Info);
     }
 
-    pub async fn send(&mut self, client: &Client<OpenAIConfig>) -> Result<()> {
+    pub async fn send(&mut self, client: &Client<OpenAIConfig>, agent_sender: Option<&mut UnboundedSender<Message>>) -> Result<()> {
         let response: Value = client
             .chat()
             .create_byot(&self)
@@ -47,7 +48,11 @@ impl Session {
         };
 
         self.messages.push(message.clone());
-        println!("{message}");
+        if let Some(sender) = agent_sender {
+            sender.send(message.clone()).context("Sending message out of system")?;
+        } else {
+            println!("{message}");
+        }
 
         Ok(())
     }

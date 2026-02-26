@@ -1,0 +1,12 @@
+[package]
+name = "cli"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anathema = "0.2.11"
+color-eyre = "0.6.5"
+eyre = "0.6.12"
+bb_anathema_components = { git = "https://github.com/brooks-builds/bb_anathema.git", branch = "v2" }
+tokio = { version = "1.49.0", features = ["rt", "rt-multi-thread"] }
+agent_framework = { path = ".." }

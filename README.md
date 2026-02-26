@@ -29,9 +29,20 @@ Check out the examples on how to use the agent. You will need environment variab
 
 - [x] Basic AI chatbot
 - [x] Logging
-- [ ] Dev UI
+- [x] Dev UI
 - [ ] Docker
 - [ ] Tools
   - [ ] Agent can continue calling tools until it's done
   - [ ] Middleware
 - [ ] MCP
+
+### Polish
+
+### Agent
+
+- [ ] Allow a /command to quit the app
+
+#### Dev UI
+
+- [ ] user input doesn't have an underline
+- [ ] When exiting, also stop agent

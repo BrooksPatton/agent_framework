@@ -1,10 +1,11 @@
 mod session;
-mod message;
+pub mod message;
 
 use std::{env, fmt::Display, io::{Write, stdin, stdout}};
 use async_openai::{Client, config::OpenAIConfig};
 use eyre::{Context, Result};
-use crate::session::Session;
+use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
+use crate::{message::Message, session::Session};
 
 pub struct AiAgent {
     client: Client<OpenAIConfig>,
@@ -28,9 +29,9 @@ impl AiAgent {
         }
     }
 
-    pub async fn run(&mut self) {
+    pub async fn run(&mut self, mut user_input_receiver: Option<UnboundedReceiver<String>>, mut agent_sender: Option<UnboundedSender<Message>>) {
         loop {
-            let prompt = match get_user_prompt() {
+            let prompt = match get_user_prompt(user_input_receiver.as_mut()) {
                 Ok(content) => content,
                 Err(error) => {
                     logger(format!("Error getting user prompt: {error}"), LogLevel::Error);
@@ -40,7 +41,7 @@ impl AiAgent {
             };
 
             self.session.add_user_prompt(prompt);
-            if let Err(error) = self.session.send(&self.client).await {
+            if let Err(error) = self.session.send(&self.client, agent_sender.as_mut()).await {
                 logger(format!("Error sending message to llm: {error:?}"), LogLevel::Error);
 
                 continue;
@@ -49,7 +50,14 @@ impl AiAgent {
     }
 }
 
-fn get_user_prompt() -> Result<String> {
+fn get_user_prompt(user_input_receiver: Option<&mut UnboundedReceiver<String>>) -> Result<String> {
+    if let Some(mut user_input) = user_input_receiver {
+        let input = user_input.try_recv().context("Reading from the user input channel")?;
+        logger(&input, LogLevel::Info);
+
+        return Ok(input);
+    }
+
     let mut prompt = String::new();
     
     print!("> ");

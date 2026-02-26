@@ -1,0 +1,6 @@
+border
+	expand
+		vstack
+			spacer
+			for message in state.messages
+				text message

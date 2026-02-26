@@ -1,0 +1,4 @@
+vstack
+	expand
+		@message_history
+	@input (user_prompt->user_prompt)
