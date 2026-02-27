@@ -1,48 +1,58 @@
-mod session;
+pub mod config;
 pub mod message;
+mod session;
+pub mod tools;
 
-use std::{env, fmt::Display, io::{Write, stdin, stdout}};
+use crate::{config::AgentConfig, session::Session};
 use async_openai::{Client, config::OpenAIConfig};
 use eyre::{Context, Result};
-use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
-use crate::{message::Message, session::Session};
+use std::{
+    env,
+    fmt::Display,
+    io::{Write, stdin, stdout},
+};
 
 pub struct AiAgent {
     client: Client<OpenAIConfig>,
     session: Session,
+    config: AgentConfig,
 }
 
 impl AiAgent {
-    pub fn new(ai_base_url: String, api_key: String, system_prompt: String, model: String) -> Self {
-        let config = OpenAIConfig::new()
-            .with_api_base(ai_base_url)
-            .with_api_key(api_key);
-        let client = Client::with_config(config);
-        let mut session = Session::default();
+    pub fn new(agent_config: AgentConfig) -> Self {
+        let openai_config = OpenAIConfig::new()
+            .with_api_base(&agent_config.ai_base_url)
+            .with_api_key(&agent_config.ai_api_key);
+        let client = Client::with_config(openai_config);
+        let session = Session::new(&agent_config);
 
-        session.set_system_prompt(system_prompt);
-        session.set_model(model);
-        
         Self {
             client,
             session,
+            config: agent_config,
         }
     }
 
-    pub async fn run(&mut self, mut user_input_receiver: Option<UnboundedReceiver<String>>, mut agent_sender: Option<UnboundedSender<Message>>) {
+    pub async fn run(&mut self) {
         loop {
-            let prompt = match get_user_prompt(user_input_receiver.as_mut()) {
+            let prompt = match get_user_prompt(&mut self.config) {
                 Ok(content) => content,
                 Err(error) => {
-                    logger(format!("Error getting user prompt: {error}"), LogLevel::Error);
+                    logger(
+                        format!("Error getting user prompt: {error}"),
+                        LogLevel::Error,
+                    );
 
                     continue;
                 }
             };
 
             self.session.add_user_prompt(prompt);
-            if let Err(error) = self.session.send(&self.client, agent_sender.as_mut()).await {
-                logger(format!("Error sending message to llm: {error:?}"), LogLevel::Error);
+            if let Err(error) = self.session.send(&self.client, &mut self.config).await {
+                logger(
+                    format!("Error sending message to llm: {error:?}"),
+                    LogLevel::Error,
+                );
 
                 continue;
             }
@@ -50,19 +60,25 @@ impl AiAgent {
     }
 }
 
-fn get_user_prompt(user_input_receiver: Option<&mut UnboundedReceiver<String>>) -> Result<String> {
-    if let Some(mut user_input) = user_input_receiver {
-        let input = user_input.try_recv().context("Reading from the user input channel")?;
+fn get_user_prompt(config: &mut AgentConfig) -> Result<String> {
+    if let Some(user_input) = &mut config.user_input_receiver {
+        let input = user_input
+            .try_recv()
+            .context("Reading from the user input channel")?;
         logger(&input, LogLevel::Info);
 
         return Ok(input);
     }
 
     let mut prompt = String::new();
-    
+
     print!("> ");
-    stdout().flush().context("Flushing standard out to print prompt")?;
-    stdin().read_line(&mut prompt).context("getting user prompt")?;
+    stdout()
+        .flush()
+        .context("Flushing standard out to print prompt")?;
+    stdin()
+        .read_line(&mut prompt)
+        .context("getting user prompt")?;
 
     Ok(prompt)
 }
@@ -79,7 +95,7 @@ impl From<String> for LogLevel {
         match value.to_lowercase().as_str() {
             "info" => Self::Info,
             "error" => Self::Error,
-            _ => Self::None
+            _ => Self::None,
         }
     }
 }
@@ -101,5 +117,5 @@ fn logger(message: impl Display, log_level: LogLevel) {
 
     if matches!(environment_log_level, LogLevel::Error) || environment_log_level == log_level {
         println!("{log_level}::{message}");
-    } 
+    }
 }

@@ -13,6 +13,11 @@ Set up an environment variable (see below) to one of the following to get detail
 
 Error level will print both info and error messages while info will only display info logs.
 
+
+## Dev UI
+
+The framework includes an optional anathema CLI tool for using the agent. Each example has the dev UI option that can be launched with `-d`.
+
 ## Examples
 
 Check out the examples on how to use the agent. You will need environment variables or to set up a .env file with the following variables:
@@ -30,7 +35,6 @@ Check out the examples on how to use the agent. You will need environment variab
 - [x] Basic AI chatbot
 - [x] Logging
 - [x] Dev UI
-- [ ] Docker
 - [ ] Tools
   - [ ] Agent can continue calling tools until it's done
   - [ ] Middleware
@@ -44,5 +48,23 @@ Check out the examples on how to use the agent. You will need environment variab
 
 #### Dev UI
 
-- [ ] user input doesn't have an underline
+- [ ] User input doesn't have an underline
 - [ ] When exiting, also stop agent
+
+## Tasks that this should be able to help with
+
+### Research
+
+- [ ] find places to get * (example: haircut)
+- [ ] Find meetups to talk at
+- [ ] Find conferences to talk at
+- [ ] Find topics to blog about
+- [ ] Track what is being talked about by specific individuals
+
+### Assistants
+
+- [ ] Comment on code while Brooks is streaming
+- [ ] Help track staying on top of relationships with clients
+- [ ] Working backwards through paths to come up with a business flow
+- [ ] Tech support
+- [ ] Find parts of videos to turn into shorts

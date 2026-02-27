@@ -17,8 +17,8 @@ impl Component for Index {
     fn on_event(
             &mut self,
             event: &mut anathema::component::UserEvent<'_>,
-            state: &mut Self::State,
-            mut children: anathema::component::Children<'_, '_>,
+            _state: &mut Self::State,
+            mut _children: anathema::component::Children<'_, '_>,
             mut context: anathema::component::Context<'_, '_, Self::State>,
         ) {
         match event.name() {
@@ -36,10 +36,10 @@ impl Component for Index {
 
     fn on_tick(
             &mut self,
-            state: &mut Self::State,
-            mut children: anathema::component::Children<'_, '_>,
+            _state: &mut Self::State,
+            mut _children: anathema::component::Children<'_, '_>,
             mut context: anathema::component::Context<'_, '_, Self::State>,
-            dt: std::time::Duration,
+            _dt: std::time::Duration,
         ) {
         if let Ok(message) = self.1.try_recv() {
             let app_message = AppMessage::MessageFromAgent(message);
